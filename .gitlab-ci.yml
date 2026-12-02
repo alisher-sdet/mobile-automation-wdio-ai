@@ -1,0 +1,84 @@
+stages:
+  - test
+  - ai_triage
+
+variables:
+  # Фиксируем целевое устройство и параметры локального окружения
+  ANDROID_DEVICE_NAME: "Pixel_8"
+  ANDROID_PLATFORM_VERSION: "14"
+  # Путь к вашему локальному Python AI-анализатору на Mac-раннере
+  AI_ANALYZER_DIR: "$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer"
+
+# Шаблон для запуска на локальном Mac Self-Hosted Runner (shell executor)
+.mac_runner_template:
+  tags:
+    - mac-mobile-runner
+  before_script:
+    - export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+    - export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+    - export NVM_DIR="$HOME/.nvm"
+    - '[ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && nvm use'
+    - node -v && appium -v
+
+mobile_e2e_android:
+  stage: test
+  extends: .mac_runner_template
+  script:
+    - mkdir -p artifacts/failures artifacts/server
+    - npm run clean:artifacts
+    - npm ci
+    - npm run typecheck
+    # Проверяем наличие бинарника приложения (в закрытом контуре APK может подкладываться из локального кэша)
+    - |
+      if [ ! -f "apps/android/wdio-demo.apk" ]; then
+        echo "[ERROR] apps/android/wdio-demo.apk not found on runner!"
+        exit 1
+      fi
+    # Автоматический запуск Android-эмулятора, если он ещё не активен
+    - |
+      if ! adb devices | grep -q "emulator-"; then
+        echo "[INFO] Starting Android Emulator ($ANDROID_DEVICE_NAME) in headless mode..."
+        nohup emulator -avd "$ANDROID_DEVICE_NAME" -no-window -no-audio -no-boot-anim > artifacts/server/emulator.log 2>&1 &
+        adb wait-for-device
+        until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; do
+          sleep 2
+        done
+        echo "[INFO] Emulator booted successfully."
+      fi
+    # Запуск E2E-тестов
+    - npm run test:android
+  artifacts:
+    when: always
+    expire_in: 7 days
+    paths:
+      - artifacts/
+
+ai_failure_triage:
+  stage: ai_triage
+  extends: .mac_runner_template
+  needs:
+    - job: mobile_e2e_android
+      artifacts: true
+  # Запускается ТОЛЬКО при падении тестов
+  when: on_failure
+  variables:
+    # Строгое требование ИБ (Zero Cloud Egress): блокируем облачный Gemini API
+    GEMINI_API_KEY: ""
+    LLM_BASE_URL: "http://localhost:11434/v1"
+    LLM_MODEL: "qwen2.5-coder:latest"
+  script:
+    - echo "=== Запуск локального AI-анализа падений (Ollama qwen2.5-coder:latest) ==="
+    - |
+      if [ -z "$(ls -A artifacts/failures/*.log 2>/dev/null)" ]; then
+        echo "[INFO] В artifacts/failures/ нет логов падений (возможно, упал шаг сборки или инфраструктуры)."
+        exit 0
+      fi
+    - |
+      "$AI_ANALYZER_DIR/.venv/bin/python" "$AI_ANALYZER_DIR/cli.py" \
+        --dir artifacts/failures/ | tee artifacts/ai-triage-report.txt
+  artifacts:
+    when: always
+    expire_in: 14 days
+    paths:
+      - artifacts/ai-triage-report.txt
+      - artifacts/failures/
