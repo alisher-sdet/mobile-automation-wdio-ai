@@ -7,6 +7,7 @@ variables:
   ANDROID_DEVICE_NAME: "Pixel_8"
   ANDROID_PLATFORM_VERSION: "14"
   # Путь к вашему локальному Python AI-анализатору на Mac-раннере
+  APP_PATH: "$HOME/Documents/05_Portfolio/mobile-e2e-gitlab-ai/apps/android/wdio-demo.apk"
   AI_ANALYZER_DIR: "$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer"
 
 # Шаблон для запуска на локальном Mac Self-Hosted Runner (shell executor)
@@ -30,10 +31,11 @@ mobile_e2e_android:
     - npm run typecheck
     # Проверяем наличие бинарника приложения (в закрытом контуре APK может подкладываться из локального кэша)
     - |
-      if [ ! -f "apps/android/wdio-demo.apk" ]; then
-        echo "[ERROR] apps/android/wdio-demo.apk not found on runner!"
+      if [ ! -f "$APP_PATH" ]; then
+        echo "[ERROR] Target APK not found at $APP_PATH!"
         exit 1
       fi
+
     # Автоматический запуск Android-эмулятора, если он ещё не активен
     - |
       if ! adb devices | grep -q "emulator-"; then
