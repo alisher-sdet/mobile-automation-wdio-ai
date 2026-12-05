@@ -1,0 +1,86 @@
+name: Mobile E2E & Local AI Failure Triage
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  ANDROID_DEVICE_NAME: "Pixel_8"
+  ANDROID_PLATFORM_VERSION: "14"
+  APP_PATH: "${{ github.workspace }}/../../05_Portfolio/mobile-e2e-gitlab-ai/apps/android/wdio-demo.apk"
+  AI_ANALYZER_DIR: "${{ env.HOME }}/Documents/02_Education/sandbox/ai-test-failure-analyzer"
+
+jobs:
+  mobile-e2e-android:
+    runs-on: [self-hosted, macOS]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Environment (nvm, Android SDK, Appium)
+        run: |
+          export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
+          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          export NVM_DIR="$HOME/.nvm"
+          [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && nvm use
+          echo "$ANDROID_HOME/emulator" >> $GITHUB_PATH
+          echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
+          echo "$(dirname $(which node))" >> $GITHUB_PATH
+          node -v && appium -v
+
+      - name: Install dependencies & Typecheck
+        run: |
+          npm run clean:artifacts
+          npm ci
+          npm run typecheck
+
+      - name: Verify Target APK & Boot Android Emulator
+        run: |
+          TARGET_APK="$HOME/Documents/05_Portfolio/mobile-e2e-gitlab-ai/apps/android/wdio-demo.apk"
+          if [ ! -f "$TARGET_APK" ]; then
+            echo "[ERROR] Target APK not found at $TARGET_APK!"
+            exit 1
+          fi
+          mkdir -p artifacts/failures artifacts/server
+          if ! adb devices | grep -q "emulator-"; then
+            echo "[INFO] Starting Android Emulator ($ANDROID_DEVICE_NAME) in headless mode..."
+            nohup emulator -avd "$ANDROID_DEVICE_NAME" -no-window -no-audio -no-boot-anim > artifacts/server/emulator.log 2>&1 &
+            adb wait-for-device
+            until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; do
+              sleep 2
+            done
+            echo "[INFO] Emulator booted successfully."
+          fi
+
+      - name: Run Android E2E Tests (WDIO v10 + Appium 4)
+        env:
+          APP_PATH: "${{ env.HOME }}/Documents/05_Portfolio/mobile-e2e-gitlab-ai/apps/android/wdio-demo.apk"
+        run: npm run test:android
+
+      - name: Local AI Failure Triage (Ollama Zero-Egress)
+        if: failure()
+        env:
+          GEMINI_API_KEY: ""
+          LLM_BASE_URL: "http://localhost:11434/v1"
+          LLM_MODEL: "qwen2.5-coder:latest"
+        run: |
+          echo "=== Запуск локального AI-анализа падений (Ollama qwen2.5-coder:latest) ==="
+          if [ -z "$(ls -A artifacts/failures/*.log 2>/dev/null)" ]; then
+            echo "[INFO] В artifacts/failures/ нет логов падений."
+            exit 0
+          fi
+          "$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer/.venv/bin/python" \
+            "$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer/cli.py" \
+            --dir artifacts/failures/ | tee artifacts/ai-triage-report.txt
+          cat artifacts/ai-triage-report.txt >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload Failure Artifacts & AI Report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mobile-e2e-artifacts
+          path: artifacts/
+          retention-days: 7
