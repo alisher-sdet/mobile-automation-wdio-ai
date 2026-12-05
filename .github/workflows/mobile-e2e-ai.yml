@@ -76,8 +76,8 @@ jobs:
             echo "[INFO] В artifacts/failures/ нет логов падений."
             exit 0
           fi
-          "\$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer/.venv/bin/python" \
-            "\$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer/cli.py" \
+          "$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer/.venv/bin/python" \
+            "$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer/cli.py" \
             --dir artifacts/failures/ 2>&1 | tee artifacts/ai-triage-report.txt
           {
             echo "### 🤖 Local AI Failure Triage Report (Ollama Zero-Egress)"
