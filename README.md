@@ -7,14 +7,14 @@
 ## Архитектура решения
 
 ```mermaid
-flowchart LR
-    A[GitHub / GitLab Repo\nPrivate] -->|Push / PR / Schedule| B[Self-Hosted Runner\nmacOS Apple Silicon]
-    B --> C[Appium 4 + UiAutomator2\nAndroid Emulator]
-    C -->|Test Failed| D[ArtifactCollector + Sanitizer\nDLP Masking]
-    D --> E[artifacts/failures/\n*.log + *.xml + *.png]
+flowchart TD
+    A[GitHub / GitLab Private Repo] -->|Push / PR / Schedule| B[Self-Hosted Runner - macOS Apple Silicon]
+    B --> C[Appium 4 + UiAutomator2 - Android Emulator]
+    C -->|Test Failed| D[ArtifactCollector + Sanitizer - DLP Masking]
+    D --> E[artifacts/failures/ - *.log + *.xml + *.png]
     E -->|if: failure| F[Python CLI AI Analyzer]
-    F -->|Local Inference Only| G[Ollama\nqwen2.5-coder:latest]
-    G --> H[ai-triage-report.txt\nCI Job Summary & Artifacts]
+    F -->|Local Inference Only - Zero Egress| G[Ollama - qwen2.5-coder:latest]
+    G --> H[ai-triage-report.txt + CI Job Summary]
 ```
 
 ## Ключевые инженерные особенности
@@ -66,5 +66,17 @@ npm run test:android
 
 # 4. Локальный AI-анализ упавших тестов (без выхода в облако)
 GEMINI_API_KEY="" LLM_MODEL="qwen2.5-coder:latest" \
-  python3 ~/Documents/02_Education/sandbox/ai-test-failure-analyzer/cli.py --dir artifacts/failures/
+  python3 "$AI_ANALYZER_DIR/cli.py" --dir artifacts/failures/
+```
+
+## Пример отчёта AI-диагностики в CI
+
+```text
+=== AI ОТЧЁТ О ПАДЕНИИ ТЕСТА ===
+Тест:         capture_sanitized_log_and_xml_dump_on_selecto
+Модель/режим: Ollama Local (qwen2.5-coder:latest)
+Категория:    LOCATOR_CHANGED (уверенность: 95%)
+Flaky-тест:   Нет
+Причина:      Элемент с указанным локатором (~button-BIOMETRIC-LOGIN-NON-EXISTENT) не отображается на экране в течение 3000 мс.
+Что делать:   Проверьте актуальность локатора элемента или убедитесь, что элемент существует на экране.
 ```
