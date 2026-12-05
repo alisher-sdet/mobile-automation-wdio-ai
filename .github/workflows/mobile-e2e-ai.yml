@@ -10,7 +10,7 @@ on:
 env:
   ANDROID_DEVICE_NAME: "Pixel_8"
   ANDROID_PLATFORM_VERSION: "14"
-  APP_PATH: "${{ github.workspace }}/../../05_Portfolio/mobile-e2e-gitlab-ai/apps/android/wdio-demo.apk"
+  APP_PATH: "${{ github.workspace }}/../../05_Portfolio/mobile-automation-wdio-ai/apps/android/wdio-demo.apk"
   AI_ANALYZER_DIR: "${{ env.HOME }}/Documents/02_Education/sandbox/ai-test-failure-analyzer"
 
 jobs:
@@ -39,7 +39,7 @@ jobs:
 
       - name: Verify Target APK & Boot Android Emulator
         run: |
-          TARGET_APK="$HOME/Documents/05_Portfolio/mobile-e2e-gitlab-ai/apps/android/wdio-demo.apk"
+          TARGET_APK="$HOME/Documents/05_Portfolio/mobile-automation-wdio-ai/apps/android/wdio-demo.apk"
           if [ ! -f "$TARGET_APK" ]; then
             echo "[ERROR] Target APK not found at $TARGET_APK!"
             exit 1
@@ -57,7 +57,7 @@ jobs:
 
       - name: Run Android E2E Tests (WDIO v10 + Appium 4)
         env:
-          APP_PATH: "${{ env.HOME }}/Documents/05_Portfolio/mobile-e2e-gitlab-ai/apps/android/wdio-demo.apk"
+          APP_PATH: "${{ env.HOME }}/Documents/05_Portfolio/mobile-automation-wdio-ai/apps/android/wdio-demo.apk"
         run: npm run test:android
 
       - name: Local AI Failure Triage (Ollama Zero-Egress)
