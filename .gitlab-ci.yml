@@ -7,7 +7,7 @@ variables:
   ANDROID_DEVICE_NAME: "Pixel_8"
   ANDROID_PLATFORM_VERSION: "14"
   # Путь к вашему локальному Python AI-анализатору на Mac-раннере
-  APP_PATH: "$HOME/Documents/05_Portfolio/mobile-e2e-gitlab-ai/apps/android/wdio-demo.apk"
+  APP_PATH: "$HOME/Documents/05_Portfolio/mobile-automation-wdio-ai/apps/android/wdio-demo.apk"
   AI_ANALYZER_DIR: "$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer"
 
 # Шаблон для запуска на локальном Mac Self-Hosted Runner (shell executor)

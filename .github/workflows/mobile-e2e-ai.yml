@@ -10,8 +10,6 @@ on:
 env:
   ANDROID_DEVICE_NAME: "Pixel_8"
   ANDROID_PLATFORM_VERSION: "14"
-  APP_PATH: "${{ github.workspace }}/../../05_Portfolio/mobile-automation-wdio-ai/apps/android/wdio-demo.apk"
-  AI_ANALYZER_DIR: "${{ env.HOME }}/Documents/02_Education/sandbox/ai-test-failure-analyzer"
 
 jobs:
   mobile-e2e-android:
@@ -56,9 +54,9 @@ jobs:
           fi
 
       - name: Run Android E2E Tests (WDIO v10 + Appium 4)
-        env:
-          APP_PATH: "${{ env.HOME }}/Documents/05_Portfolio/mobile-automation-wdio-ai/apps/android/wdio-demo.apk"
-        run: npm run test:android
+        run: |
+          export APP_PATH="$HOME/Documents/05_Portfolio/mobile-automation-wdio-ai/apps/android/wdio-demo.apk"
+          npm run test:android
 
       - name: Local AI Failure Triage (Ollama Zero-Egress)
         if: failure()
