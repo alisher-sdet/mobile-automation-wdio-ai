@@ -16,7 +16,7 @@ jobs:
     runs-on: [self-hosted, macOS]
     steps:
       - name: Checkout repository
-        uses: actions/checkout@v4
+        uses: actions/checkout@v5
 
       - name: Setup Environment (nvm, Android SDK, Appium)
         run: |
@@ -65,19 +65,30 @@ jobs:
           LLM_BASE_URL: "http://localhost:11434/v1"
           LLM_MODEL: "qwen2.5-coder:latest"
         run: |
+          set -o pipefail
           echo "=== Запуск локального AI-анализа падений (Ollama qwen2.5-coder:latest) ==="
-          if [ -z "$(ls -A artifacts/failures/*.log 2>/dev/null)" ]; then
+          if ! curl -sf http://localhost:11434/api/tags >/dev/null 2>&1; then
+            echo "[INFO] Starting local Ollama server..."
+            nohup ollama serve > artifacts/server/ollama.log 2>&1 &
+            sleep 3
+          fi
+          if [ -z "\$(ls -A artifacts/failures/*.log 2>/dev/null)" ]; then
             echo "[INFO] В artifacts/failures/ нет логов падений."
             exit 0
           fi
-          "$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer/.venv/bin/python" \
-            "$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer/cli.py" \
-            --dir artifacts/failures/ | tee artifacts/ai-triage-report.txt
-          cat artifacts/ai-triage-report.txt >> $GITHUB_STEP_SUMMARY
+          "\$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer/.venv/bin/python" \
+            "\$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer/cli.py" \
+            --dir artifacts/failures/ 2>&1 | tee artifacts/ai-triage-report.txt
+          {
+            echo "### 🤖 Local AI Failure Triage Report (Ollama Zero-Egress)"
+            echo '```text'
+            cat artifacts/ai-triage-report.txt
+            echo '```'
+          } >> $GITHUB_STEP_SUMMARY
 
       - name: Upload Failure Artifacts & AI Report
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v6
         with:
           name: mobile-e2e-artifacts
           path: artifacts/
