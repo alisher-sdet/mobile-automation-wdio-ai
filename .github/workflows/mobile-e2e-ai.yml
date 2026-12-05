@@ -72,7 +72,7 @@ jobs:
             nohup ollama serve > artifacts/server/ollama.log 2>&1 &
             sleep 3
           fi
-          if [ -z "\$(ls -A artifacts/failures/*.log 2>/dev/null)" ]; then
+          if [ -z "$(ls -A artifacts/failures/*.log 2>/dev/null)" ]; then
             echo "[INFO] В artifacts/failures/ нет логов падений."
             exit 0
           fi
