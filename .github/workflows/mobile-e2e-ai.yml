@@ -105,23 +105,22 @@ jobs:
         env:
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          JOB_STATUS: ${{ job.status }}
         run: |
           if [ -z "$TG_TOKEN" ] || [ -z "$TG_CHAT_ID" ]; then
             echo "[INFO] Telegram secrets not configured, skipping notification."
             exit 0
           fi
           STATUS_ICON="✅ PASSED"
-          if [ "${{ job.status }}" != "success" ]; then
+          if [ "$JOB_STATUS" != "success" ]; then
             STATUS_ICON="❌ FAILED"
           fi
           AI_SUMMARY="All E2E tests passed successfully."
           if [ -f "artifacts/ai-triage-report.txt" ]; then
             AI_SUMMARY=$(head -n 15 artifacts/ai-triage-report.txt)
           fi
-          MESSAGE="📱 Mobile E2E CI (Android): $STATUS_ICON
-🔗 ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-
-$AI_SUMMARY"
+          MESSAGE=$(printf "📱 Mobile E2E CI (Android): %s\n🔗 %s\n\n%s" "$STATUS_ICON" "$RUN_URL" "$AI_SUMMARY")
           curl -s -X POST "https://telegram.org" \
             -d chat_id="$TG_CHAT_ID" \
             --data-urlencode "text=$MESSAGE" >/dev/null
@@ -203,23 +202,22 @@ $AI_SUMMARY"
         env:
           TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TG_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+          JOB_STATUS: ${{ job.status }}
         run: |
           if [ -z "$TG_TOKEN" ] || [ -z "$TG_CHAT_ID" ]; then
             echo "[INFO] Telegram secrets not configured, skipping notification."
             exit 0
           fi
           STATUS_ICON="✅ PASSED"
-          if [ "${{ job.status }}" != "success" ]; then
+          if [ "$JOB_STATUS" != "success" ]; then
             STATUS_ICON="❌ FAILED"
           fi
           AI_SUMMARY="All E2E tests passed successfully."
           if [ -f "artifacts/ai-triage-report.txt" ]; then
             AI_SUMMARY=$(head -n 15 artifacts/ai-triage-report.txt)
           fi
-          MESSAGE="📱 Mobile E2E CI (iOS): $STATUS_ICON
-🔗 ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
-
-$AI_SUMMARY"
+          MESSAGE=$(printf "📱 Mobile E2E CI (iOS): %s\n🔗 %s\n\n%s" "$STATUS_ICON" "$RUN_URL" "$AI_SUMMARY")
           curl -s -X POST "https://telegram.org" \
             -d chat_id="$TG_CHAT_ID" \
             --data-urlencode "text=$MESSAGE" >/dev/null
