@@ -7,9 +7,19 @@ class LoginScreen extends BaseScreen {
 	private readonly passwordInputSelector = "~input-password";
 	private readonly loginButtonSelector = "~button-LOGIN";
 
-	private readonly alertTitleSelector = "id=com.wdiodemoapp:id/alert_title";
-	private readonly alertMessageSelector = "id=android:id/message";
-	private readonly alertOkButtonSelector = "id=android:id/button1";
+	private get alertTitleSelector(): string {
+		return driver.isAndroid
+			? "id=com.wdiodemoapp:id/alert_title"
+			: '-ios predicate string:type == "XCUIElementTypeStaticText" AND name == "Success"';
+	}
+	private get alertOkButtonSelector(): string {
+		return driver.isAndroid ? "id=android:id/button1" : "~OK";
+	}
+	private get alertMessageSelector(): string {
+		return driver.isAndroid
+			? "id=android:id/message"
+			: '-ios predicate string:type == "XCUIElementTypeStaticText" AND name == "You are logged in!"';
+	}
 
 	public async login(email: string, password: string): Promise<void> {
 		await this.setText(this.emailInputSelector, email);
@@ -27,6 +37,14 @@ class LoginScreen extends BaseScreen {
 
 	public async closeAlert(): Promise<void> {
 		await this.tap(this.alertOkButtonSelector);
+		if (driver.isIOS) {
+			const headers = await $$(
+				'-ios predicate string:type == "XCUIElementTypeStaticText" AND name == "Login / Sign up Form"',
+			);
+			if ((await headers.length) > 0) {
+				await headers[0].click();
+			}
+		}
 	}
 }
 

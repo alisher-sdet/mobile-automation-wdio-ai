@@ -6,13 +6,26 @@ on:
   pull_request:
     branches: [main]
   workflow_dispatch:
+    inputs:
+      platform:
+        description: "Target mobile platform"
+        required: true
+        default: "both"
+        type: choice
+        options:
+          - both
+          - android
+          - ios
 
 env:
   ANDROID_DEVICE_NAME: "Pixel_8"
   ANDROID_PLATFORM_VERSION: "14"
+  IOS_DEVICE_NAME: "iPhone 16"
+  IOS_PLATFORM_VERSION: "18.6"
 
 jobs:
   mobile-e2e-android:
+    if: github.event_name != 'workflow_dispatch' || inputs.platform == 'both' || inputs.platform == 'android'
     runs-on: [self-hosted, macOS]
     steps:
       - name: Checkout repository
@@ -20,12 +33,12 @@ jobs:
 
       - name: Setup Environment (nvm, Android SDK, Appium)
         run: |
-          export ANDROID_HOME="${ANDROID_HOME:-$HOME/Library/Android/sdk}"
-          export PATH="$ANDROID_HOME/emulator:$ANDROID_HOME/platform-tools:$PATH"
+          export ANDROID_HOME="({ANDROID_HOME:-)HOME/Library/Android/sdk}"
+          export PATH="$ANDROID_HOME/emulator:(ANDROID_HOME/platform-tools:)PATH"
           export NVM_DIR="$HOME/.nvm"
-          [ -s "$NVM_DIR/nvm.sh" ] && \. "$NVM_DIR/nvm.sh" && nvm use
-          echo "$ANDROID_HOME/emulator" >> $GITHUB_PATH
-          echo "$ANDROID_HOME/platform-tools" >> $GITHUB_PATH
+          [ -s "$NVM_DIR/nvm.sh" ] && \. ")NVM_DIR/nvm.sh" && nvm use
+          echo "$ANDROID_HOME/emulator" >> )GITHUB_PATH
+          echo "$ANDROID_HOME/platform-tools" >> )GITHUB_PATH
           echo "$(dirname $(which node))" >> $GITHUB_PATH
           node -v && appium -v
 
@@ -47,7 +60,7 @@ jobs:
             echo "[INFO] Starting Android Emulator ($ANDROID_DEVICE_NAME) in headless mode..."
             nohup emulator -avd "$ANDROID_DEVICE_NAME" -no-window -no-audio -no-boot-anim > artifacts/server/emulator.log 2>&1 &
             adb wait-for-device
-            until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; do
+            until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d ('))" = "1" ]; do
               sleep 2
             done
             echo "[INFO] Emulator booted successfully."
@@ -66,30 +79,103 @@ jobs:
           LLM_MODEL: "qwen2.5-coder:latest"
         run: |
           set -o pipefail
-          echo "=== Запуск локального AI-анализа падений (Ollama qwen2.5-coder:latest) ==="
           if ! curl -sf http://localhost:11434/api/tags >/dev/null 2>&1; then
-            echo "[INFO] Starting local Ollama server..."
             nohup ollama serve > artifacts/server/ollama.log 2>&1 &
             sleep 3
           fi
           if [ -z "$(ls -A artifacts/failures/*.log 2>/dev/null)" ]; then
-            echo "[INFO] В artifacts/failures/ нет логов падений."
             exit 0
           fi
           "$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer/.venv/bin/python" \
             "$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer/cli.py" \
             --dir artifacts/failures/ 2>&1 | tee artifacts/ai-triage-report.txt
           {
-            echo "### 🤖 Local AI Failure Triage Report (Ollama Zero-Egress)"
+            echo "### 🤖 Android AI Failure Triage Report (Ollama Zero-Egress)"
             echo '```text'
             cat artifacts/ai-triage-report.txt
             echo '```'
           } >> $GITHUB_STEP_SUMMARY
 
-      - name: Upload Failure Artifacts & AI Report
+      - name: Upload Android Artifacts & AI Report
         if: always()
         uses: actions/upload-artifact@v6
         with:
-          name: mobile-e2e-artifacts
+          name: mobile-e2e-android-artifacts
           path: artifacts/
           retention-days: 7
+
+      - name: Shutdown Android Emulator
+        if: always()
+        run: adb devices | grep emulator | cut -f1 | xargs -I {} adb -s {} emu kill || true
+
+  mobile-e2e-ios:
+    needs: mobile-e2e-android
+    if: always() && (github.event_name != 'workflow_dispatch' || inputs.platform == 'both' || inputs.platform == 'ios')
+    runs-on: [self-hosted, macOS]
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v5
+
+      - name: Setup Environment (nvm, Xcode, Appium)
+        run: |
+          export NVM_DIR="$HOME/.nvm"
+          [ -s "$NVM_DIR/nvm.sh" ] && \. ")NVM_DIR/nvm.sh" && nvm use
+          echo "$(dirname $(which node))" >> $GITHUB_PATH
+          node -v && appium -v
+
+      - name: Install dependencies & Typecheck
+        run: |
+          npm run clean:artifacts
+          npm ci
+          npm run typecheck
+
+      - name: Verify Target iOS App Bundle
+        run: |
+          TARGET_APP="$HOME/Documents/05_Portfolio/mobile-automation-wdio-ai/apps/ios/wdio-demo.app"
+          if [ ! -d "$TARGET_APP" ]; then
+            echo "[ERROR] Target iOS .app bundle not found at $TARGET_APP!"
+            exit 1
+          fi
+          mkdir -p artifacts/failures artifacts/server
+
+      - name: Run iOS E2E Tests (WDIO v10 + Appium 4 + XCUITest)
+        run: |
+          export APP_PATH="$HOME/Documents/05_Portfolio/mobile-automation-wdio-ai/apps/ios/wdio-demo.app"
+          npm run test:ios
+
+      - name: Local AI Failure Triage (Ollama Zero-Egress)
+        if: failure()
+        env:
+          GEMINI_API_KEY: ""
+          LLM_BASE_URL: "http://localhost:11434/v1"
+          LLM_MODEL: "qwen2.5-coder:latest"
+        run: |
+          set -o pipefail
+          if ! curl -sf http://localhost:11434/api/tags >/dev/null 2>&1; then
+            nohup ollama serve > artifacts/server/ollama.log 2>&1 &
+            sleep 3
+          fi
+          if [ -z "$(ls -A artifacts/failures/*.log 2>/dev/null)" ]; then
+            exit 0
+          fi
+          "$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer/.venv/bin/python" \
+            "$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer/cli.py" \
+            --dir artifacts/failures/ 2>&1 | tee artifacts/ai-triage-report.txt
+          {
+            echo "### 🍏 iOS AI Failure Triage Report (Ollama Zero-Egress)"
+            echo '```text'
+            cat artifacts/ai-triage-report.txt
+            echo '```'
+          } >> $GITHUB_STEP_SUMMARY
+
+      - name: Upload iOS Artifacts & AI Report
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: mobile-e2e-ios-artifacts
+          path: artifacts/
+          retention-days: 7
+
+      - name: Shutdown iOS Simulator
+        if: always()
+        run: xcrun simctl shutdown all || true
