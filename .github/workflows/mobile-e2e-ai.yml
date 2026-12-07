@@ -1,10 +1,6 @@
 name: Mobile E2E & Local AI Failure Triage
 
 on:
-  push:
-    branches: [main]
-  pull_request:
-    branches: [main]
   workflow_dispatch:
     inputs:
       platform:
