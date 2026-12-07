@@ -66,12 +66,12 @@ jobs:
             echo "[INFO] Emulator booted successfully."
           fi
 
-      - name: Run Android E2E Tests $WDIO v10 + Appium 4)
+      - name: Run Android E2E Tests (WDIO v10 + Appium 4)
         run: |
           export APP_PATH="$HOME/Documents/05_Portfolio/mobile-automation-wdio-ai/apps/android/wdio-demo.apk"
           npm run test:android
 
-      - name: Local AI Failure Triage $Ollama Zero-Egress)
+      - name: Local AI Failure Triage (Ollama Zero-Egress)
         if: failure()
         env:
           GEMINI_API_KEY: ""
@@ -90,7 +90,7 @@ jobs:
             "$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer/cli.py" \
             --dir artifacts/failures/ 2>&1 | tee artifacts/ai-triage-report.txt
           {
-            echo "### 🤖 Android AI Failure Triage Report $Ollama Zero-Egress)"
+            echo "### 🤖 Android AI Failure Triage Report (Ollama Zero-Egress)"
             echo '```text'
             cat artifacts/ai-triage-report.txt
             echo '```'
@@ -138,12 +138,12 @@ jobs:
           fi
           mkdir -p artifacts/failures artifacts/server
 
-      - name: Run iOS E2E Tests $WDIO v10 + Appium 4 + XCUITest)
+      - name: Run iOS E2E Tests (WDIO v10 + Appium 4 + XCUITest)
         run: |
           export APP_PATH="$HOME/Documents/05_Portfolio/mobile-automation-wdio-ai/apps/ios/wdio-demo.app"
           npm run test:ios
 
-      - name: Local AI Failure Triage $Ollama Zero-Egress)
+      - name: Local AI Failure Triage (Ollama Zero-Egress)
         if: failure()
         env:
           GEMINI_API_KEY: ""
@@ -162,7 +162,7 @@ jobs:
             "$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer/cli.py" \
             --dir artifacts/failures/ 2>&1 | tee artifacts/ai-triage-report.txt
           {
-            echo "### 🍏 iOS AI Failure Triage Report $Ollama Zero-Egress)"
+            echo "### 🍏 iOS AI Failure Triage Report (Ollama Zero-Egress)"
             echo '```text'
             cat artifacts/ai-triage-report.txt
             echo '```'
