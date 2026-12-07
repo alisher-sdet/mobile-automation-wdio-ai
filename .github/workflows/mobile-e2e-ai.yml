@@ -123,7 +123,7 @@ jobs:
           MESSAGE=$(printf "📱 Mobile E2E CI (Android): %s\n🔗 %s\n\n%s" "$STATUS_ICON" "$RUN_URL" "$AI_SUMMARY")
           curl -s -X POST "https://telegram.org" \
             -d chat_id="$TG_CHAT_ID" \
-            --data-urlencode "text=$MESSAGE" >/dev/null
+            --data-urlencode "text=$MESSAGE"
 
       - name: Shutdown Android Emulator
         if: always()
@@ -220,7 +220,7 @@ jobs:
           MESSAGE=$(printf "📱 Mobile E2E CI (iOS): %s\n🔗 %s\n\n%s" "$STATUS_ICON" "$RUN_URL" "$AI_SUMMARY")
           curl -s -X POST "https://telegram.org" \
             -d chat_id="$TG_CHAT_ID" \
-            --data-urlencode "text=$MESSAGE" >/dev/null
+            --data-urlencode "text=$MESSAGE"
 
       - name: Shutdown iOS Simulator
         if: always()
