@@ -8,14 +8,14 @@
 
 ```mermaid
 flowchart TD
-    A[GitHub / GitLab Private Repo] -->|Push / PR / Manual Dispatch| B[Self-Hosted Runner - macOS Apple Silicon]
-    B --> C1[Appium 4 + UiAutomator2 - Android Emulator]
-    B --> C2[Appium 4 + XCUITest - iOS Simulator]
-    C1 & C2 -->|Test Failed| D[ArtifactCollector + Sanitizer - DLP Masking]
-    D --> E[artifacts/failures/ - *.log + *.xml + *.png]
-    E -->|if: failure| F[Python CLI AI Analyzer]
-    F -->|Local Inference Only - Zero Egress| G[Ollama - qwen2.5-coder:latest]
-    G --> H[ai-triage-report.txt + CI Job Summary]
+    A["GitHub / GitLab<br/>Private Repo"] -->|Push / PR / Dispatch| B["Self-Hosted Runner<br/>macOS Apple Silicon"]
+    B --> C1["Appium 4 + UiAutomator2<br/>Android Emulator"]
+    B --> C2["Appium 4 + XCUITest<br/>iOS Simulator"]
+    C1 & C2 -->|Test Failed| D["ArtifactCollector + Sanitizer<br/>DLP Masking"]
+    D --> E["artifacts/failures/<br/>*.log + *.xml + *.png"]
+    E -->|if: failure| F["Python CLI<br/>AI Failure Analyzer"]
+    F -->|Zero Cloud Egress| G["Local Ollama<br/>qwen2.5-coder:latest"]
+    G --> H["ai-triage-report.txt<br/>+ CI Job Summary"]
 ```
 
 ## Ключевые инженерные особенности
