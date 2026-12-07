@@ -60,7 +60,7 @@ jobs:
             echo "[INFO] Starting Android Emulator ($ANDROID_DEVICE_NAME) in headless mode..."
             nohup emulator -avd "$ANDROID_DEVICE_NAME" -no-window -no-audio -no-boot-anim > artifacts/server/emulator.log 2>&1 &
             adb wait-for-device
-            until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d ('))" = "1" ]; do
+            until [ "$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = "1" ]; do
               sleep 2
             done
             echo "[INFO] Emulator booted successfully."
