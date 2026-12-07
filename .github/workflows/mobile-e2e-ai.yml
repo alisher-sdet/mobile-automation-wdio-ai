@@ -100,6 +100,32 @@ jobs:
           path: artifacts/
           retention-days: 7
 
+      - name: Send Android Summary & AI Triage to Telegram
+        if: always()
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TG_TOKEN" ] || [ -z "$TG_CHAT_ID" ]; then
+            echo "[INFO] Telegram secrets not configured, skipping notification."
+            exit 0
+          fi
+          STATUS_ICON="✅ PASSED"
+          if [ "${{ job.status }}" != "success" ]; then
+            STATUS_ICON="❌ FAILED"
+          fi
+          AI_SUMMARY="All E2E tests passed successfully."
+          if [ -f "artifacts/ai-triage-report.txt" ]; then
+            AI_SUMMARY=$(head -n 15 artifacts/ai-triage-report.txt)
+          fi
+          MESSAGE="📱 Mobile E2E CI (Android): $STATUS_ICON
+🔗 ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+$AI_SUMMARY"
+          curl -s -X POST "https://telegram.org" \
+            -d chat_id="$TG_CHAT_ID" \
+            --data-urlencode "text=$MESSAGE" >/dev/null
+
       - name: Shutdown Android Emulator
         if: always()
         run: adb devices | grep emulator | cut -f1 | xargs -I {} adb -s {} emu kill || true
@@ -171,6 +197,32 @@ jobs:
           name: mobile-e2e-ios-artifacts
           path: artifacts/
           retention-days: 7
+
+      - name: Send iOS Summary & AI Triage to Telegram
+        if: always()
+        env:
+          TG_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TG_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          if [ -z "$TG_TOKEN" ] || [ -z "$TG_CHAT_ID" ]; then
+            echo "[INFO] Telegram secrets not configured, skipping notification."
+            exit 0
+          fi
+          STATUS_ICON="✅ PASSED"
+          if [ "${{ job.status }}" != "success" ]; then
+            STATUS_ICON="❌ FAILED"
+          fi
+          AI_SUMMARY="All E2E tests passed successfully."
+          if [ -f "artifacts/ai-triage-report.txt" ]; then
+            AI_SUMMARY=$(head -n 15 artifacts/ai-triage-report.txt)
+          fi
+          MESSAGE="📱 Mobile E2E CI (iOS): $STATUS_ICON
+🔗 ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+
+$AI_SUMMARY"
+          curl -s -X POST "https://telegram.org" \
+            -d chat_id="$TG_CHAT_ID" \
+            --data-urlencode "text=$MESSAGE" >/dev/null
 
       - name: Shutdown iOS Simulator
         if: always()
