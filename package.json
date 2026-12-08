@@ -1,5 +1,5 @@
 {
-	"name": "mobile-e2e-wdio-ai",
+	"name": "mobile-automation-wdio-ai",
 	"type": "module",
 	"devDependencies": {
 		"@types/node": "^26.6.11",
