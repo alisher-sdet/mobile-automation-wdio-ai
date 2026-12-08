@@ -46,6 +46,8 @@ mobile-automation-wdio-ai/
 ├── artifacts/                  # Артефакты прогонов (.gitignore)
 │   ├── failures/               # Парные *.log + *.xml + *.png упавших тестов
 │   └── server/                 # Логи Appium-сервера, симуляторов и Ollama
+├── docs/
+│   └── RUNBOOK.md              # Эксплуатационная шпаргалка по запуску, симуляторам, Ollama и Runner
 ├── config/
 │   ├── wdio.shared.conf.ts     # Базовый конфиг WDIO v10, хуки сбора артефактов
 │   ├── wdio.android.conf.ts    # Android capabilities (UiAutomator2)
@@ -57,6 +59,8 @@ mobile-automation-wdio-ai/
 ```
 
 ## Локальный запуск
+
+> Подробная пошаговая инструкция по управлению симуляторами Android/iOS, локальной моделью Ollama и сервисом Self-Hosted Runner вынесена в [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
 ```bash
 # 1. Установка зависимостей (Node.js v24.23.0+)
