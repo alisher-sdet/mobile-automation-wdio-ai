@@ -1,5 +1,5 @@
 {
-	"name": "mobile-e2e-gitlab-ai",
+	"name": "mobile-e2e-wdio-ai",
 	"type": "module",
 	"devDependencies": {
 		"@types/node": "^26.6.11",
