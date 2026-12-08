@@ -1,6 +1,6 @@
 # Cross-Platform Mobile E2E Framework with Local AI Failure Triage
 
-Фреймворк кросс-платформенной мобильной E2E-автоматизации (**Android + iOS**) на базе **TypeScript + WebdriverIO v10 + Appium 4** с автоматической локальной AI-диагностикой падений тестов (**Ollama `qwen2.5-coder:latest`**) для гибридного банковского CI/CD контура (**Zero Cloud Egress**).
+Фреймворк кросс-платформенной мобильной E2E-автоматизации (**Android + iOS**) на базе **TypeScript + WebdriverIO v10 + Appium 4** с автоматической локальной AI-диагностикой падений тестов (**Ollama `qwen2.5-coder:latest`**) и **Zero-Leak Telegram-алертингом** для гибридного банковского CI/CD контура (**Zero Cloud Egress**).
 
 Поддерживает запуск как через **GitHub Actions Self-Hosted Runner** (`.github/workflows/mobile-e2e-ai.yml` с выбором платформы `android` / `ios` / `both`), так и в закрытом контуре **GitLab Self-Managed** (`.gitlab-ci.yml`).
 
@@ -8,14 +8,15 @@
 
 ```mermaid
 flowchart TD
-    A["GitHub / GitLab<br/>Private Repo"] -->|Push / PR / Dispatch| B["Self-Hosted Runner<br/>macOS Apple Silicon"]
+    A["GitHub / GitLab<br/>Repository"] -->|Manual Dispatch / CI| B["Self-Hosted Runner<br/>macOS Apple Silicon"]
     B --> C1["Appium 4 + UiAutomator2<br/>Android Emulator"]
     B --> C2["Appium 4 + XCUITest<br/>iOS Simulator"]
-    C1 & C2 -->|Test Failed| D["ArtifactCollector + Sanitizer<br/>DLP Masking"]
+    C1 & C2 -->|Test Failed| D["ArtifactCollector + Sanitizer<br/>DLP Masking (Stage 1)"]
     D --> E["artifacts/failures/<br/>*.log + *.xml + *.png"]
     E -->|if: failure| F["Python CLI<br/>AI Failure Analyzer"]
     F -->|Zero Cloud Egress| G["Local Ollama<br/>qwen2.5-coder:latest"]
-    G --> H["ai-triage-report.txt<br/>+ CI Job Summary"]
+    G --> H["CI Job Summary &<br/>Encrypted Artifacts"]
+    G -->|Sanitized Verdict Only| I["Telegram Bot API<br/>Zero-Leak Alerting (Stage 2)"]
 ```
 
 ## Ключевые инженерные особенности
@@ -23,22 +24,21 @@ flowchart TD
 1. **Cross-Platform Screen Object Model (`Android` & `iOS`):**
    * Единые тестовые сценарии (`tests/specs/`) и Screen Objects (`LoginScreen.ts`, `TabBar.ts`) работают на обеих мобильных платформах без дублирования кода.
    * Платформозависимые системные элементы (нативные алерты Android/iOS, управление клавиатурой и изоляция сессий `terminateApp`/`activateApp`) инкапсулированы внутри Screen-слоя через `driver.isAndroid` / `driver.isIOS`.
-2. **Hybrid Air-Gapped CI/CD (Банковский контур):**
-   * Исходный код хранится в приватном репозитории, но выполнение тестов и AI-анализ происходят исключительно на выделенном локальном Mac-раннере.
+2. **Hybrid Air-Gapped CI/CD & Resource Lifecycle (Банковский контур):**
+   * Выполнение тестов и AI-анализ происходят исключительно на выделенном локальном Mac-раннере (`workflow_dispatch` с контролем доступа).
    * На шаге AI-анализа принудительно блокируется обращение к внешним облачным LLM API (`GEMINI_API_KEY=""`), гарантируя отсутствие утечки логов и XML-структуры экранов за периметр.
    * Реализован автоматический жизненный цикл ресурсов: симуляторы и сервер Ollama поднимаются по требованию и принудительно останавливаются после прогона (`if: always()`).
-3. **DLP-маскировка на уровне перехвата команд (`Sanitizer.ts`):**
-   * Аргументы ввода (`setValue`, `addValue`, `keys`) автоматически маскируются на `[REDACTED_INPUT]` ещё до записи в трассировку команд WebdriverIO.
-   * Регулярные выражения очищают Bearer/JWT-токены, номера банковских карт и секреты в стектрейсах и дампах `getPageSource()`.
-4. **Умный сборщик контекста падения (`ArtifactCollector.ts`):**
-   * Ведёт кольцевой буфер последних 25 команд WebdriverIO с таймстемпами.
-   * При падении теста сохраняет строгую пару `<test_name>.log` + `<test_name>.xml` (`driver.getPageSource()`) + `<test_name>.png` для последующего анализа LLM.
+3. **Двухэтапная DLP-защита (Defense-in-Depth):**
+   * **Этап 1 — перехват на уровне драйвера (`Sanitizer.ts`):** аргументы ввода (`setValue`, `addValue`, `keys`) автоматически маскируются на `[REDACTED_INPUT]` до записи в трассировку команд WebdriverIO; регулярные выражения очищают Bearer/JWT-токены, номера банковских карт и секреты в стектрейсах и дампах `getPageSource()`.
+   * **Этап 2 — фильтрация периметра при алертинге:** во внешние каналы (Telegram) передаётся только очищенный структурированный вердикт AI-анализатора без сырых логов, скриншотов и XML-дампов.
+4. **Zero-Leak Telegram Alerting:**
+   * После прогона каждой платформы (Android / iOS) CI-пайплайн отправляет в командный Telegram-канал статус, прямую ссылку на GitHub Actions Run и готовый диагноз от локальной Ollama (токены изолированы в `GitHub Secrets`, при их отсутствии шаг корректно пропускается).
 
 ## Структура проекта
 
 ```text
 mobile-automation-wdio-ai/
-├── .github/workflows/          # GitHub Actions pipeline (Android + iOS Self-Hosted macOS Runner)
+├── .github/workflows/          # GitHub Actions pipeline (Android + iOS + Ollama + Telegram)
 ├── .gitlab-ci.yml              # GitLab CI/CD pipeline (On-Premise Shell Runner)
 ├── apps/                       # Бинарники тестируемых приложений (.gitignore)
 │   ├── android/wdio-demo.apk   # WebdriverIO Native Demo App (Android)
@@ -76,14 +76,17 @@ npm run test:ios
 GEMINI_API_KEY="" LLM_BASE_URL="http://localhost:11434/v1" LLM_MODEL="qwen2.5-coder:latest"   python3 "$AI_ANALYZER_DIR/cli.py" --dir artifacts/failures/
 ```
 
-## Пример отчёта AI-диагностики в CI
+## Пример отчёта AI-диагностики (CI Summary & Telegram)
 
 ```text
+📱 Mobile E2E CI (Android): ❌ FAILED
+🔗 https://github.com
+
 === AI ОТЧЁТ О ПАДЕНИИ ТЕСТА ===
 Тест:         capture_sanitized_log_and_xml_dump_on_selecto
 Модель/режим: Ollama Local (qwen2.5-coder:latest)
 Категория:    LOCATOR_CHANGED (уверенность: 95%)
 Flaky-тест:   Нет
-Причина:      Элемент с указанным локатором (~button-BIOMETRIC-LOGIN-NON-EXISTENT) не отображается на экране в течение 3000 мс.
-Что делать:   Проверьте актуальность локатора элемента или убедитесь, что элемент существует на экране.
+Причина:      Элемент с указанным локатором (~button-BIOMETRIC-LOGIN-NON-EXISTENT) не отображается на экране после 3000 мс.
+Что делать:   Обновите локатор в тестах на актуальный или проверьте, не изменился ли элемент в интерфейсе приложения.
 ```
