@@ -82,8 +82,8 @@ jobs:
           if [ -z "$(ls -A artifacts/failures/*.log 2>/dev/null)" ]; then
             exit 0
           fi
-          "$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer/.venv/bin/python" \
-            "$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer/cli.py" \
+          "$HOME/Documents/05_Portfolio/ai-test-failure-analyzer/.venv/bin/python" \
+            "$HOME/Documents/05_Portfolio/ai-test-failure-analyzer/cli.py" \
             --dir artifacts/failures/ 2>&1 | tee artifacts/ai-triage-report.txt
           {
             echo "### 🤖 Android AI Failure Triage Report (Ollama Zero-Egress)"
@@ -179,8 +179,8 @@ jobs:
           if [ -z "$(ls -A artifacts/failures/*.log 2>/dev/null)" ]; then
             exit 0
           fi
-          "$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer/.venv/bin/python" \
-            "$HOME/Documents/02_Education/sandbox/ai-test-failure-analyzer/cli.py" \
+          "$HOME/Documents/05_Portfolio/ai-test-failure-analyzer/.venv/bin/python" \
+            "$HOME/Documents/05_Portfolio/ai-test-failure-analyzer/cli.py" \
             --dir artifacts/failures/ 2>&1 | tee artifacts/ai-triage-report.txt
           {
             echo "### 🍏 iOS AI Failure Triage Report (Ollama Zero-Egress)"
