@@ -116,9 +116,12 @@ jobs:
           if [ "$JOB_STATUS" != "success" ]; then
             STATUS_ICON="❌ FAILED"
           fi
-          AI_SUMMARY="All E2E tests passed successfully."
           if [ -f "artifacts/ai-triage-report.txt" ]; then
             AI_SUMMARY=$(head -n 15 artifacts/ai-triage-report.txt)
+          elif [ "$JOB_STATUS" != "success" ]; then
+            AI_SUMMARY="Pipeline failed during setup/typecheck stage before test execution (check GitHub Actions logs)."
+          else
+            AI_SUMMARY="All E2E tests passed successfully."
           fi
           MESSAGE=$(printf "📱 Mobile E2E CI (Android): %s\n🔗 %s\n\n%s" "$STATUS_ICON" "$RUN_URL" "$AI_SUMMARY")
           curl -s -X POST "https://api.telegram.org/bot$TG_TOKEN/sendMessage" \
@@ -213,9 +216,12 @@ jobs:
           if [ "$JOB_STATUS" != "success" ]; then
             STATUS_ICON="❌ FAILED"
           fi
-          AI_SUMMARY="All E2E tests passed successfully."
           if [ -f "artifacts/ai-triage-report.txt" ]; then
             AI_SUMMARY=$(head -n 15 artifacts/ai-triage-report.txt)
+          elif [ "$JOB_STATUS" != "success" ]; then
+            AI_SUMMARY="Pipeline failed during setup/typecheck stage before test execution (check GitHub Actions logs)."
+          else
+            AI_SUMMARY="All E2E tests passed successfully."
           fi
           MESSAGE=$(printf "📱 Mobile E2E CI (iOS): %s\n🔗 %s\n\n%s" "$STATUS_ICON" "$RUN_URL" "$AI_SUMMARY")
           curl -s -X POST "https://api.telegram.org/bot$TG_TOKEN/sendMessage" \

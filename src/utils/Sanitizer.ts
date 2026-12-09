@@ -38,7 +38,7 @@ export class Sanitizer {
     },
   ];
 
-  public static maskCommandArgs(commandName: string, args: unknown[]): unknown[] {
+  public static sanitizeCommandArgs(commandName: string, args: unknown[]): unknown[] {
     if (this.SENSITIVE_COMMANDS.has(commandName)) {
       return ['[REDACTED_INPUT]'];
     }
