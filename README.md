@@ -46,8 +46,6 @@ mobile-automation-wdio-ai/
 ├── artifacts/                  # Артефакты прогонов (.gitignore)
 │   ├── failures/               # Парные *.log + *.xml + *.png упавших тестов
 │   └── server/                 # Логи Appium-сервера, симуляторов и Ollama
-├── docs/
-│   └── RUNBOOK.md              # Эксплуатационная шпаргалка по запуску, симуляторам, Ollama и Runner
 ├── config/
 │   ├── wdio.shared.conf.ts     # Базовый конфиг WDIO v10, хуки сбора артефактов
 │   ├── wdio.android.conf.ts    # Android capabilities (UiAutomator2)
@@ -59,8 +57,6 @@ mobile-automation-wdio-ai/
 ```
 
 ## Локальный запуск
-
-> Подробная пошаговая инструкция по управлению симуляторами Android/iOS, локальной моделью Ollama и сервисом Self-Hosted Runner вынесена в [docs/RUNBOOK.md](docs/RUNBOOK.md).
 
 ```bash
 # 1. Установка зависимостей (Node.js v24.23.0+)
@@ -77,7 +73,7 @@ npm run test:android
 npm run test:ios
 
 # 5. Локальный AI-анализ упавших тестов (без выхода в облако)
-GEMINI_API_KEY="" LLM_BASE_URL="http://localhost:11434/v1" LLM_MODEL="qwen2.5-coder:latest"   python3 "$AI_ANALYZER_DIR/cli.py" --dir artifacts/failures/
+LLM_MODEL="qwen2.5-coder:latest" python3 "$AI_ANALYZER_DIR/cli.py" --dir artifacts/failures/
 ```
 
 ## Пример отчёта AI-диагностики (CI Summary & Telegram)
@@ -88,7 +84,7 @@ GEMINI_API_KEY="" LLM_BASE_URL="http://localhost:11434/v1" LLM_MODEL="qwen2.5-co
 
 === AI ОТЧЁТ О ПАДЕНИИ ТЕСТА ===
 Тест:         capture_sanitized_log_and_xml_dump_on_selecto
-Модель/режим: Ollama Local (qwen2.5-coder:latest)
+Модель/режим: Ollama Local Zero-Egress (qwen2.5-coder:latest)
 Категория:    LOCATOR_CHANGED (уверенность: 95%)
 Flaky-тест:   Нет
 Причина:      Элемент с указанным локатором (~button-BIOMETRIC-LOGIN-NON-EXISTENT) не отображается на экране после 3000 мс.
