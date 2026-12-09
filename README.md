@@ -53,7 +53,8 @@ mobile-automation-wdio-ai/
 ├── src/
 │   ├── screens/                # Cross-platform Screen Object Model (BaseScreen, TabBar, LoginScreen)
 │   └── utils/                  # ArtifactCollector, Sanitizer
-└── tests/specs/                # E2E-сценарии (Mocha)
+├── tests/specs/                # E2E-сценарии (Mocha)
+└── allure-report/              # Интерактивный HTML-отчёт Allure (.gitignore)
 ```
 
 ## Локальный запуск

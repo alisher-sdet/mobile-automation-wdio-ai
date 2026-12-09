@@ -8,3 +8,5 @@ apps/**/*.app/
 .env
 .DS_Store
 docs/
+allure-results/
+allure-report/

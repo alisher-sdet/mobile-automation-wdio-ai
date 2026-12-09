@@ -92,6 +92,10 @@ jobs:
             echo '```'
           } >> $GITHUB_STEP_SUMMARY
 
+      - name: Generate Allure HTML Report
+        if: always()
+        run: npx allure generate allure-results --clean -o artifacts/allure-report || true
+
       - name: Upload Android Artifacts & AI Report
         if: always()
         uses: actions/upload-artifact@v6
@@ -191,6 +195,10 @@ jobs:
             cat artifacts/ai-triage-report.txt
             echo '```'
           } >> $GITHUB_STEP_SUMMARY
+
+      - name: Generate Allure HTML Report
+        if: always()
+        run: npx allure generate allure-results --clean -o artifacts/allure-report || true
 
       - name: Upload iOS Artifacts & AI Report
         if: always()
